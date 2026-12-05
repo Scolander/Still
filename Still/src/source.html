@@ -1,0 +1,138 @@
+<!-- 
+  MAIN APPLICATION UI 
+  No modals, no onboarding — immediate camera access after permission.
+  The interface is split into two columns on desktop, stacked on mobile.
+-->
+<div class="max-w-[1600px] mx-auto px-4 md:px-6 py-4 min-h-screen flex flex-col text-gray-200 antialiased" x-data="stillApp()" x-init="initApp()" x-cloak>
+  <!-- Top Navigation Bar: only essential links (Donate, Source, Share) -->
+  <nav class="flex items-center justify-between mb-6 glass-panel rounded-2xl px-5 py-2.5 backdrop-blur-lg">
+    <div class="flex items-center gap-2">
+      <svg class="still-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#0a0c0a"/><circle cx="24" cy="24" r="13" fill="none" stroke="#a8f078" stroke-width="3.2"/><circle cx="24" cy="24" r="5" fill="#a8f078"/><path d="M34 12 39 7" stroke="#a8f078" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-white to-cyan-300 bg-clip-text text-transparent">Still</span>
+      <span class="text-[11px] font-mono bg-white/10 px-2 py-0.5 rounded-full text-cyan-300 ml-2">Camera Studio</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <!-- Share button: uses Web Share API to share the app URL -->
+      <button @click="shareApp()" class="text-sm bg-cyan-500/20 hover:bg-cyan-500/30 px-3 py-1.5 rounded-full transition flex items-center gap-1"><span class="hidden sm:inline">Share</span></button>
+    </div>
+  </nav>
+
+  <!-- Main 2-Column Workspace: Camera preview (left) + Controls/Gallery (right) -->
+  <div class="flex flex-col lg:flex-row gap-6 flex-1">
+    <!-- LEFT COLUMN: Camera Preview Panel -->
+    <div class="flex-1 lg:flex-[1.3] glass-card p-5 rounded-2xl flex flex-col">
+      <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+        <h3 class="font-semibold text-lg flex items-center gap-2"> Camera Preview</h3>
+        <div class="flex gap-2">
+          <!-- Toggle camera on/off -->
+          <button @click="toggleCameraPower()" class="text-xs bg-white/10 px-3 py-1 rounded-full hover:bg-white/20 transition" x-text="cameraEnabled ? 'Turn off' : 'Turn on'"></button>
+          <!-- Switch to next available camera -->
+          <button @click="switchCamera()" class="text-xs bg-white/10 px-3 py-1 rounded-full hover:bg-white/20 transition">Switch</button>
+        </div>
+      </div>
+      <div class="video-container relative bg-black/40 rounded-xl overflow-hidden aspect-video">
+        <!-- Video element: receives the camera stream -->
+        <video id="cameraPreview" x-ref="videoElem" autoplay playsinline muted class="w-full h-full object-cover transition duration-200" :class="{'mirror-active': mirrorEnabled}"></video>
+        <!-- Overlay: recording indicator and microphone status -->
+        <div class="absolute bottom-3 left-3 flex gap-2 text-xs bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full">
+          <template x-if="isRecording"><span class="text-red-400 animate-pulse"> REC</span></template>
+          <template x-if="micEnabled && !isRecording"><span class="text-green-300"> mic on</span></template>
+        </div>
+        <div class="absolute top-3 right-3 bg-black/50 rounded-full px-2 py-1 text-xs"><span x-text="cameraLabel || 'Camera'"></span></div>
+      </div>
+      <!-- Quick controls row: Mirror, Fullscreen, PiP, Resolution, Microphone -->
+      <div class="mt-4 flex flex-wrap justify-between items-center gap-2">
+        <div class="flex gap-2">
+          <button @click="toggleMirror" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl transition" :class="{'bg-blue-600/40': mirrorEnabled}" title="Mirror" aria-label="Mirror">Mirror</button>
+          <button @click="toggleFullscreen()" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl" aria-label="Fullscreen">Fullscreen</button>
+          <button @click="enterPiP()" x-show="pipSupported" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl"> PiP</button>
+        </div>
+        <div class="flex gap-2 items-center">
+          <select x-model="selectedResolution" @change="changeResolution()" class="bg-slate-800 border border-slate-600 rounded-lg text-sm px-2 py-1.5">
+            <option value="auto">Auto</option><option value="720p">720p</option><option value="1080p">1080p</option>
+          </select>
+          <label class="flex items-center gap-1 text-xs"><input type="checkbox" x-model="micEnabled" @change="toggleMicrophone()" class="ml-1"></label>
+        </div>
+      </div>
+      <!-- Camera device selector: populated from enumerateDevices() -->
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-300"> Device:</span>
+        <select x-model="selectedDeviceId" @change="selectCameraDevice()" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs flex-1">
+          <option value="">-- Select webcam --</option>
+          <template x-for="device in videoDevices" :key="device.deviceId"><option :value="device.deviceId" x-text="device.label || `Camera ${device.deviceId.slice(0,5)}`"></option></template>
+        </select>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Control Panel & Gallery -->
+    <div class="flex-1 lg:flex-[1] glass-card p-5 rounded-2xl flex flex-col">
+      <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 mb-4">
+        <h3 class="font-semibold text-lg flex gap-2"> Controls</h3>
+        <span class="text-[11px] bg-cyan-500/20 rounded-full px-2 py-0.5">v2.0 · full feature</span>
+      </div>
+      
+      <!-- Primary action buttons: Photo, Record, Share last, Snap now -->
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <button @click="takePhoto()" class="bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2"> Photo</button>
+        <template x-if="!isRecording">
+          <button @click="startRecording()" :disabled="!mediaRecorderSupported" class="bg-red-600/80 hover:bg-red-700 disabled:opacity-50 font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2"> Record</button>
+        </template>
+        <template x-if="isRecording">
+          <button @click="stopRecording()" class="bg-amber-600 hover:bg-amber-700 font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2"> Stop</button>
+        </template>
+        <button @click="shareLastCapture()" :disabled="!lastCaptureBlob || !webShareSupported" class="bg-emerald-600/70 hover:bg-emerald-600 disabled:opacity-40 py-2.5 rounded-xl flex items-center justify-center gap-2"> Share last</button>
+        <button @click="downloadCurrentPreview()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl flex items-center justify-center gap-2"> Snap now</button>
+      </div>
+      
+      <!-- Activity Log: provides user feedback for actions -->
+      <div class="bg-black/30 rounded-xl p-3 mb-4">
+        <div class="flex justify-between text-xs text-cyan-300 mb-1"><span> Activity</span><span @click="clearActivityLog" class="cursor-pointer hover:text-white"> clear</span></div>
+        <ul class="text-gray-300 text-xs space-y-1 max-h-28 overflow-y-auto">
+          <template x-for="log in activityLog.slice(0, 5)" :key="log.id">
+            <li class="border-l-2 border-cyan-500/50 pl-2 py-1" x-text="log.text"></li>
+          </template>
+          <template x-if="activityLog.length === 0">
+            <li class="text-gray-500 italic">— ready —</li>
+          </template>
+        </ul>
+      </div>
+
+      <!-- Session Gallery: displays captured photos/videos with hover actions -->
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h4 class="font-semibold text-sm">Session gallery</h4>
+          <button @click="clearGallery" class="text-xs text-red-300 hover:text-red-200"> clear all</button>
+        </div>
+        <div class="gallery-scroll overflow-x-auto pb-2 flex gap-3">
+          <template x-for="(item, idx) in galleryItems" :key="idx">
+            <div class="relative flex-shrink-0 w-20 h-20 bg-slate-800 rounded-xl overflow-hidden border border-slate-600 group">
+              <img x-if="item.type === 'photo'" :src="item.url" class="w-full h-full object-cover">
+              <video x-if="item.type === 'video'" :src="item.url" class="w-full h-full object-cover" muted></video>
+              <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 text-xs">
+                <button @click="downloadItem(item)" class="text-white p-1"></button>
+                <button @click="shareItem(item)" x-show="webShareSupported" class="text-white p-1"></button>
+                <button @click="deleteItem(idx)" class="text-white p-1"></button>
+              </div>
+            </div>
+          </template>
+          <div x-show="galleryItems.length === 0" class="text-slate-400 text-xs flex items-center justify-center w-full py-2">No captures yet</div>
+        </div>
+      </div>
+
+      <!-- Footer: privacy note, legacy version link, press mentions -->
+      <div class="mt-5 pt-3 border-t border-white/10 text-xs text-slate-400 flex justify-between flex-wrap gap-2">
+        <span> Private by design · captures stay on this device</span>
+        <span><a href="https://www.omgubuntu.co.uk/2012/10/still-for-linux-adds-webcam-window-to-the-desktop" target="_blank" class="text-cyan-400 hover:underline">OMG! Ubuntu</a>, <a href="https://www.makeuseof.com/tag/add-a-customizable-webcam-widget-to-your-desktop-with-the-simple-lightweight-still-windows-linux/" target="_blank" class="text-cyan-400 hover:underline">MakeUseOf</a>, and <a href="https://www.igrsm.org/igrsm2022/submissionstemplates.html" target="_blank" class="text-cyan-400 hover:underline">IGRSM Conference</a></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar: shows current time and offline/PWA status -->
+  <div class="mt-6 glass-panel rounded-2xl p-3 flex flex-wrap justify-between items-center text-[12px] text-gray-400">
+    <div>Still · Camera Studio | <span x-text="new Date().toLocaleTimeString()"></span></div>
+    <div class="flex gap-4">
+      <span>Offline cache active</span>
+      <span> live stream</span>
+    </div>
+  </div>
+</div>

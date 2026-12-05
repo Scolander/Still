@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <title>Still — Camera Studio</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Still is a free, privacy-first camera studio for the web and Windows.">
+    <meta name="author" content="Scolander">
+    <meta name="theme-color" content="#080908">
+    <link href="libraries/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
+    
+    <style>/* Custom CSS for glassmorphism effects, mirror transform, and scrollbar styling */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: radial-gradient(circle at 20% 30%, #0a0c12, #030507);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+}
+/* Semi-transparent panels with backdrop blur (glass effect) */
+.glass-panel {
+  background: rgba(15, 20, 28, 0.65);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+.glass-card {
+  background: rgba(12, 16, 24, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+  border-radius: 1.5rem;
+  transition: all 0.2s ease;
+}
+.glass-card:hover {
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: 0 10px 28px -8px rgba(0, 255, 255, 0.15);
+}
+/* Gradient button style */
+.btn-primary {
+  background: linear-gradient(105deg, #0b6e8f 0%, #0891b2 100%);
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+/* Mirror effect: flips video horizontally via CSS transform */
+.mirror-active { transform: scaleX(-1); }
+.video-container {
+  background: #000;
+  border-radius: 1.2rem;
+  overflow: hidden;
+  box-shadow: 0 20px 35px -12px black;
+}
+/* Custom scrollbar for gallery */
+.gallery-scroll::-webkit-scrollbar { height: 5px; }
+.gallery-scroll::-webkit-scrollbar-track { background: #1e293b; border-radius: 10px; }
+.gallery-scroll::-webkit-scrollbar-thumb { background: #0891b2; border-radius: 10px; }
+/* Alpine.js initial hide (prevents flash of unstyled content) */
+[x-cloak] { display: none !important; }
+/* Subtle press effect for interactive elements */
+button:active { transform: scale(0.97); transition: transform 0.05s; }</style>
+  <style>
+
+
+
+
+
+:root {
+  color-scheme: dark;
+  --still-bg: #080908;
+  --still-panel: rgba(21, 24, 20, .68);
+  --still-panel-strong: rgba(25, 29, 23, .88);
+  --still-line: rgba(225, 238, 215, .12);
+  --still-ink: #f4f6f1;
+  --still-muted: #a5aca0;
+  --still-green: #a8f078;
+  --still-green-soft: rgba(168, 240, 120, .13);
+  --still-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--still-bg); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--still-ink) !important;
+  background: radial-gradient(ellipse at 50% -15%, #20261d 0%, #0b0d0a 42%, var(--still-bg) 78%) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: -.025em;
+  -webkit-font-smoothing: antialiased;
+}
+[x-cloak] { display: none !important; }
+::selection { background: var(--still-green); color: #080908; }
+
+.still-mark { width: 36px; height: 36px; flex: 0 0 auto; filter: drop-shadow(0 0 14px rgba(168,240,120,.12)); }
+nav.glass-panel, .glass-panel, .glass-card {
+  background: var(--still-panel) !important;
+  border: 1px solid var(--still-line) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 20px 70px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(125%);
+  backdrop-filter: blur(28px) saturate(125%);
+}
+.glass-card { animation: still-enter .65s var(--still-ease) both; transition: border-color .25s var(--still-ease), background .25s var(--still-ease), transform .3s var(--still-ease); }
+.glass-card:hover { border-color: rgba(168,240,120,.22) !important; background: rgba(24,28,22,.76) !important; }
+nav.glass-panel { padding: 16px 20px !important; animation: still-enter .55s var(--still-ease) both; }
+nav .font-bold.text-xl { font-size: clamp(1.7rem, 3.2vw, 2.55rem) !important; line-height: .95; letter-spacing: -.075em !important; color: #f5f7f2 !important; -webkit-text-fill-color: #f5f7f2 !important; background: none !important; }
+nav .text-\[11px\] { color: var(--still-green) !important; background: var(--still-green-soft) !important; border: 1px solid rgba(168,240,120,.15); }
+
+h1, h2, h3, h4 { color: var(--still-ink); letter-spacing: -.055em; }
+h3 { font-size: clamp(1.25rem, 2.2vw, 1.75rem) !important; font-weight: 650 !important; }
+.text-gray-200, .text-gray-300, .text-slate-300, .text-slate-400, .text-gray-400 { color: var(--still-muted) !important; }
+.text-white, .text-gray-100 { color: var(--still-ink) !important; }
+.text-cyan-400, .text-cyan-300, .text-blue-400, .text-green-300, .text-emerald-400 { color: var(--still-green) !important; }
+.text-red-400, .text-red-300, .text-amber-400, .text-amber-300 { color: var(--still-green) !important; }
+.border-cyan-500\/50, .border-cyan-500\/20, .border-white\/10, .border-slate-600 { border-color: var(--still-line) !important; }
+.bg-white\/10, .bg-cyan-500\/20, .bg-slate-800, .bg-slate-800\/70, .bg-slate-700, .bg-slate-600, .bg-black\/30 { background: rgba(255,255,255,.045) !important; }
+.bg-blue-600, .bg-indigo-700, .bg-gradient-to-br, .bg-red-600\/80, .bg-amber-600, .bg-emerald-600\/70 { background: var(--still-green) !important; color: #0b0d09 !important; }
+.hover\:bg-blue-500:hover, .hover\:bg-indigo-600:hover, .hover\:bg-red-700:hover, .hover\:bg-amber-700:hover, .hover\:bg-emerald-600:hover { background: #c0ff9a !important; color: #080908 !important; }
+
+button, select, input[type="checkbox"] {
+  accent-color: var(--still-green);
+}
+button {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  border-radius: 15px !important;
+  color: var(--still-ink);
+  font-weight: 620 !important;
+  transition: transform .28s var(--still-ease), background .24s ease, border-color .24s ease, box-shadow .24s ease !important;
+  transform-origin: center;
+}
+button:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.012);
+  border-color: rgba(168,240,120,.38) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2), 0 0 0 1px rgba(168,240,120,.035);
+}
+button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--still-green); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; opacity: .38; }
+button.bg-gradient-to-br, button.bg-blue-600, button.bg-red-600\/80, button.bg-emerald-600\/70 { box-shadow: 0 7px 26px rgba(168,240,120,.12); }
+select {
+  min-height: 38px;
+  padding: 8px 12px !important;
+  color: var(--still-ink) !important;
+  background: rgba(255,255,255,.045) !important;
+  border: 1px solid var(--still-line) !important;
+  border-radius: 12px !important;
+}
+select option { color: #f4f6f1; background: #11140f; }
+input[type="checkbox"] { width: 16px; height: 16px; }
+
+.video-container { background: #000 !important; border: 1px solid var(--still-line); border-radius: 22px !important; box-shadow: 0 24px 60px rgba(0,0,0,.42) !important; }
+#cameraPreview { background: #000; }
+.bg-black\/30 { background: rgba(0,0,0,.25) !important; border: 1px solid var(--still-line); }
+.gallery-scroll::-webkit-scrollbar { height: 5px; }
+.gallery-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,.04); border-radius: 999px; }
+.gallery-scroll::-webkit-scrollbar-thumb { background: rgba(168,240,120,.55); border-radius: 999px; }
+.gallery-scroll > div { border-color: var(--still-line) !important; }
+
+/* A restrained, slightly springy response rather than a constant wobble. */
+@keyframes still-enter { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes still-jiggle { 0%,100% { transform: translateY(-2px) rotate(0); } 35% { transform: translateY(-3px) rotate(-.35deg); } 70% { transform: translateY(-2px) rotate(.35deg); } }
+button:hover:not(:disabled) { animation: still-jiggle .38s var(--still-ease) 1; }
+@media (max-width: 768px) {
+  nav.glass-panel { padding: 12px 14px !important; border-radius: 20px !important; }
+  .glass-card { padding: 16px !important; border-radius: 21px !important; }
+  .video-container { border-radius: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+  <body>
+<!-- 
+  MAIN APPLICATION UI 
+  No modals, no onboarding — immediate camera access after permission.
+  The interface is split into two columns on desktop, stacked on mobile.
+-->
+<div class="max-w-[1600px] mx-auto px-4 md:px-6 py-4 min-h-screen flex flex-col text-gray-200 antialiased" x-data="stillApp()" x-init="initApp()" x-cloak>
+  <!-- Top Navigation Bar: only essential links (Donate, Source, Share) -->
+  <nav class="flex items-center justify-between mb-6 glass-panel rounded-2xl px-5 py-2.5 backdrop-blur-lg">
+    <div class="flex items-center gap-2">
+      <svg class="still-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#0a0c0a"/><circle cx="24" cy="24" r="13" fill="none" stroke="#a8f078" stroke-width="3.2"/><circle cx="24" cy="24" r="5" fill="#a8f078"/><path d="M34 12 39 7" stroke="#a8f078" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-white to-cyan-300 bg-clip-text text-transparent">Still</span>
+      <span class="text-[11px] font-mono bg-white/10 px-2 py-0.5 rounded-full text-cyan-300 ml-2">Camera Studio</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <!-- Share button: uses Web Share API to share the app URL -->
+      <button @click="shareApp()" class="text-sm bg-cyan-500/20 hover:bg-cyan-500/30 px-3 py-1.5 rounded-full transition flex items-center gap-1"><i class="fas fa-share-alt"></i><span class="hidden sm:inline">Share</span></button>
+    </div>
+  </nav>
+
+  <!-- Main 2-Column Workspace: Camera preview (left) + Controls/Gallery (right) -->
+  <div class="flex flex-col lg:flex-row gap-6 flex-1">
+    <!-- LEFT COLUMN: Camera Preview Panel -->
+    <div class="flex-1 lg:flex-[1.3] glass-card p-5 rounded-2xl flex flex-col">
+      <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+        <h3 class="font-semibold text-lg flex items-center gap-2"><span class="text-cyan-400"></span> Camera Preview</h3>
+        <div class="flex gap-2">
+          <!-- Toggle camera on/off -->
+          <button @click="toggleCameraPower()" class="text-xs bg-white/10 px-3 py-1 rounded-full hover:bg-white/20 transition" x-text="cameraEnabled ? 'Turn off' : 'Turn on'"></button>
+          <!-- Switch to next available camera -->
+          <button @click="switchCamera()" class="text-xs bg-white/10 px-3 py-1 rounded-full hover:bg-white/20 transition"><i class="fas fa-sync-alt mr-1"></i>Switch</button>
+        </div>
+      </div>
+      <div class="video-container relative bg-black/40 rounded-xl overflow-hidden aspect-video">
+        <!-- Video element: receives the camera stream -->
+        <video id="cameraPreview" x-ref="videoElem" autoplay playsinline muted class="w-full h-full object-cover transition duration-200" :class="{'mirror-active': mirrorEnabled}"></video>
+        <!-- Overlay: recording indicator and microphone status -->
+        <div class="absolute bottom-3 left-3 flex gap-2 text-xs bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full">
+          <template x-if="isRecording"><span class="text-red-400 animate-pulse"><i class="fas fa-circle"></i> REC</span></template>
+          <template x-if="micEnabled && !isRecording"><span class="text-green-300"><i class="fas fa-microphone"></i> mic on</span></template>
+        </div>
+        <div class="absolute top-3 right-3 bg-black/50 rounded-full px-2 py-1 text-xs"><span x-text="cameraLabel || 'Camera'"></span></div>
+      </div>
+      <!-- Quick controls row: Mirror, Fullscreen, PiP, Resolution, Microphone -->
+      <div class="mt-4 flex flex-wrap justify-between items-center gap-2">
+        <div class="flex gap-2">
+          <button @click="toggleMirror" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl transition" :class="{'bg-blue-600/40': mirrorEnabled}" title="Mirror"><i class="fas fa-arrows-alt-h"></i></button>
+          <button @click="toggleFullscreen()" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl"><i class="fas fa-expand"></i></button>
+          <button @click="enterPiP()" x-show="pipSupported" class="bg-slate-800/70 hover:bg-slate-700 p-2 rounded-xl"><i class="fas fa-video"></i> PiP</button>
+        </div>
+        <div class="flex gap-2 items-center">
+          <select x-model="selectedResolution" @change="changeResolution()" class="bg-slate-800 border border-slate-600 rounded-lg text-sm px-2 py-1.5">
+            <option value="auto">Auto</option><option value="720p">720p</option><option value="1080p">1080p</option>
+          </select>
+          <label class="flex items-center gap-1 text-xs"><i class="fas fa-microphone-alt"></i><input type="checkbox" x-model="micEnabled" @change="toggleMicrophone()" class="ml-1"></label>
+        </div>
+      </div>
+      <!-- Camera device selector: populated from enumerateDevices() -->
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-300"><i class="fas fa-camera"></i> Device:</span>
+        <select x-model="selectedDeviceId" @change="selectCameraDevice()" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs flex-1">
+          <option value="">-- Select webcam --</option>
+          <template x-for="device in videoDevices" :key="device.deviceId"><option :value="device.deviceId" x-text="device.label || `Camera ${device.deviceId.slice(0,5)}`"></option></template>
+        </select>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Control Panel & Gallery -->
+    <div class="flex-1 lg:flex-[1] glass-card p-5 rounded-2xl flex flex-col">
+      <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 mb-4">
+        <h3 class="font-semibold text-lg flex gap-2"><span class="text-cyan-400"></span> Controls</h3>
+        <span class="text-[11px] bg-cyan-500/20 rounded-full px-2 py-0.5">v2.0 · full feature</span>
+      </div>
+      
+      <!-- Primary action buttons: Photo, Record, Share last, Snap now -->
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <button @click="takePhoto()" class="bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2"><i class="fas fa-camera"></i> Photo</button>
+        <template x-if="!isRecording">
+          <button @click="startRecording()" :disabled="!mediaRecorderSupported" class="bg-red-600/80 hover:bg-red-700 disabled:opacity-50 font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fas fa-circle"></i> Record</button>
+        </template>
+        <template x-if="isRecording">
+          <button @click="stopRecording()" class="bg-amber-600 hover:bg-amber-700 font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fas fa-stop"></i> Stop</button>
+        </template>
+        <button @click="shareLastCapture()" :disabled="!lastCaptureBlob || !webShareSupported" class="bg-emerald-600/70 hover:bg-emerald-600 disabled:opacity-40 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fas fa-share-alt"></i> Share last</button>
+        <button @click="downloadCurrentPreview()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fas fa-download"></i> Snap now</button>
+      </div>
+      
+      <!-- Activity Log: provides user feedback for actions -->
+      <div class="bg-black/30 rounded-xl p-3 mb-4">
+        <div class="flex justify-between text-xs text-cyan-300 mb-1"><span> Activity</span><span @click="clearActivityLog" class="cursor-pointer hover:text-white"><i class="fas fa-trash-alt text-[10px]"></i> clear</span></div>
+        <ul class="text-gray-300 text-xs space-y-1 max-h-28 overflow-y-auto">
+          <template x-for="log in activityLog.slice(0, 5)" :key="log.id">
+            <li class="border-l-2 border-cyan-500/50 pl-2 py-1" x-text="log.text"></li>
+          </template>
+          <template x-if="activityLog.length === 0">
+            <li class="text-gray-500 italic">— ready —</li>
+          </template>
+        </ul>
+      </div>
+
+      <!-- Session Gallery: displays captured photos/videos with hover actions -->
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h4 class="font-semibold text-sm"><i class="fas fa-images mr-2 text-blue-400"></i>Session gallery</h4>
+          <button @click="clearGallery" class="text-xs text-red-300 hover:text-red-200"><i class="fas fa-trash-alt"></i> clear all</button>
+        </div>
+        <div class="gallery-scroll overflow-x-auto pb-2 flex gap-3">
+          <template x-for="(item, idx) in galleryItems" :key="idx">
+            <div class="relative flex-shrink-0 w-20 h-20 bg-slate-800 rounded-xl overflow-hidden border border-slate-600 group">
+              <img x-if="item.type === 'photo'" :src="item.url" class="w-full h-full object-cover">
+              <video x-if="item.type === 'video'" :src="item.url" class="w-full h-full object-cover" muted></video>
+              <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 text-xs">
+                <button @click="downloadItem(item)" class="text-white p-1"><i class="fas fa-download"></i></button>
+                <button @click="shareItem(item)" x-show="webShareSupported" class="text-white p-1"><i class="fas fa-share"></i></button>
+                <button @click="deleteItem(idx)" class="text-white p-1"><i class="fas fa-trash"></i></button>
+              </div>
+            </div>
+          </template>
+          <div x-show="galleryItems.length === 0" class="text-slate-400 text-xs flex items-center justify-center w-full py-2">No captures yet</div>
+        </div>
+      </div>
+
+      <!-- Footer: privacy note, legacy version link, press mentions -->
+      <div class="mt-5 pt-3 border-t border-white/10 text-xs text-slate-400 flex justify-between flex-wrap gap-2">
+        <span><i class="fas fa-shield-alt"></i> Private by design · captures stay on this device</span>
+        <span>⭐ featured by <a href="https://www.omgubuntu.co.uk/2012/10/still-for-linux-adds-webcam-window-to-the-desktop" target="_blank" class="text-cyan-400 hover:underline">OMG! Ubuntu</a>, <a href="https://www.makeuseof.com/tag/add-a-customizable-webcam-widget-to-your-desktop-with-the-simple-lightweight-still-windows-linux/" target="_blank" class="text-cyan-400 hover:underline">MakeUseOf</a>, and <a href="https://www.igrsm.org/igrsm2022/submissionstemplates.html" target="_blank" class="text-cyan-400 hover:underline">IGRSM Conference</a></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar: shows current time and offline/PWA status -->
+  <div class="mt-6 glass-panel rounded-2xl p-3 flex flex-wrap justify-between items-center text-[12px] text-gray-400">
+    <div>Still · webcam studio | <span x-text="new Date().toLocaleTimeString()"></span></div>
+    <div class="flex gap-4">
+      <span> offline cache: active</span>
+      <span><i class="fas fa-sync-alt" x-show="cameraEnabled"></i> live stream</span>
+    </div>
+  </div>
+</div>
+
+    <script src="libraries/tailwind-mod.min.js"></script>
+    <script>
+/**
+ * Still Main Application - Alpine.js Component
+ * ===============================================
+ * This object contains all reactive state and methods for the app.
+ * It handles:
+ * - Camera initialization via getUserMedia
+ * - Device enumeration and selection
+ * - Photo capture (Canvas API)
+ * - Video recording (MediaRecorder API)
+ * - Picture-in-Picture (PiP)
+ * - Fullscreen toggle
+ * - Mirror effect
+ * - Resolution constraints
+ * - Microphone toggle (audio track)
+ * - Web Share API integration (sharing captures and the app itself)
+ * - Gallery management (in-memory blobs with revokable URLs)
+ * - Activity logging
+ * - PWA service worker registration & manifest injection
+ */
+function stillApp() {
+  return {
+    // ========== MEDIA STATE ==========
+    stream: null, // Current MediaStream from getUserMedia
+    videoElem: null, // Reference to the <video> element
+    videoDevices: [], // List of available video input devices
+    selectedDeviceId: "", // Currently selected device ID
+    cameraLabel: "Camera", // Display name of active camera
+    cameraEnabled: false, // Whether stream is active
+    mirrorEnabled: false, // Mirror video horizontally (CSS transform)
+    micEnabled: false, // Microphone enabled for recording
+    selectedResolution: "auto", // 'auto', '720p', or '1080p'
+    // ========== FEATURE DETECTION FLAGS ==========
+    webShareSupported: false, // navigator.share available?
+    pipSupported: false, // Picture-in-Picture API available?
+    mediaRecorderSupported: true, // MediaRecorder API available?
+    // ========== RECORDING STATE ==========
+    isRecording: false,
+    mediaRecorder: null,
+    recordedChunks: [],
+    // ========== GALLERY ==========
+    lastCaptureBlob: null, // Most recent capture (for quick share)
+    galleryItems: [], // Array of { type, blob, url }
+    activityLog: [], // User action log { id, text }
+    /**
+     * INITIALIZATION
+     * Called automatically when Alpine component is mounted.
+     * Sets up feature detection, camera enumeration, and PWA service worker.
+     */
+    async initApp() {
+      this.videoElem = document.getElementById('cameraPreview');
+      // Feature detection for modern browser APIs
+      this.webShareSupported = !!navigator.share;
+      this.pipSupported = !!document.pictureInPictureEnabled;
+      this.mediaRecorderSupported = !!window.MediaRecorder;
+      // Start camera (requests permission automatically)
+      await this.enumerateDevices();
+      await this.startCamera();
+      // PWA: Register service worker for offline caching
+      // Service worker caches the root and index.html for offline access.
+      if ('serviceWorker' in navigator) {
+        // Inline service worker script as a Blob (works in modern browsers)
+        const swCode = `
+          self.addEventListener('install', e => {
+            e.waitUntil(caches.open('still-v2').then(cache => cache.addAll(['/', '/index.html'])));
+          });
+          self.addEventListener('fetch', e => {
+            e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('/index.html'))));
+          });
+        `;
+        const blob = new Blob([swCode], {
+          type: 'application/javascript'
+        });
+        navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(e => console.warn("SW registration failed", e));
+      }
+      // Update live clock every second
+      setInterval(() => this.$nextTick(() => {}), 1000);
+      this.addActivityLog(' Still ready');
+    },
+    /**
+     * LOGGING
+     * Adds a timestamped message to the activity log.
+     * @param {string} text - Message to display
+     */
+    addActivityLog(text) {
+      this.activityLog.unshift({
+        id: Date.now(),
+        text: text + ' at ' + new Date().toLocaleTimeString()
+      });
+      if (this.activityLog.length > 12) this.activityLog.pop();
+    },
+    clearActivityLog() {
+      this.activityLog = [];
+      this.addActivityLog('Log cleared');
+    },
+    /**
+     * SHARE APP (via Web Share API)
+     * Shares the Still GitHub repository URL.
+     */
+    async shareApp() {
+      if (!this.webShareSupported) {
+        alert("Web Share not supported on this browser. You can copy the link: window.location.href");
+        return;
+      }
+      try {
+        await navigator.share({
+          title: 'Still',
+          text: 'Free privacy-first webcam studio - take photos, record videos, PiP, and more!',
+          url: 'window.location.href'
+        });
+        this.addActivityLog(` Shared Still app`);
+      } catch (e) {
+        console.warn(e);
+      }
+    },
+    // ========== CAMERA MANAGEMENT ==========
+    /**
+     * Enumerates all video input devices and populates the device dropdown.
+     * Uses navigator.mediaDevices.enumerateDevices()
+     */
+    async enumerateDevices() {
+      if (!navigator.mediaDevices) return;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      this.videoDevices = devices.filter(d => d.kind === 'videoinput');
+      if (this.videoDevices.length && !this.selectedDeviceId)
+        this.selectedDeviceId = this.videoDevices[0].deviceId;
+    },
+    /**
+     * Starts the camera stream with current deviceId and resolution.
+     * Applies video constraints and optionally enables audio track.
+     * @param {string} deviceId - Optional device ID to use
+     * @param {string} resolution - 'auto', '720p', or '1080p'
+     */
+    async startCamera(deviceId = this.selectedDeviceId, resolution = this.selectedResolution) {
+      if (this.stream) this.stopTracks();
+      let videoConstraints = {
+        deviceId: deviceId ? {
+          exact: deviceId
+        } : undefined
+      };
+      // Set width/height constraints based on resolution
+      if (resolution === '720p') {
+        videoConstraints.width = {
+          ideal: 1280
+        };
+        videoConstraints.height = {
+          ideal: 720
+        };
+      } else if (resolution === '1080p') {
+        videoConstraints.width = {
+          ideal: 1920
+        };
+        videoConstraints.height = {
+          ideal: 1080
+        };
+      } else {
+        videoConstraints.width = {
+          ideal: 1920
+        };
+        videoConstraints.height = {
+          ideal: 1080
+        };
+      }
+      const constraints = {
+        video: videoConstraints,
+        audio: this.micEnabled
+      };
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia(constraints);
+        this.stream = newStream;
+        this.videoElem.srcObject = newStream;
+        this.cameraEnabled = true;
+        const track = newStream.getVideoTracks()[0];
+        if (track) this.cameraLabel = track.label || "Webcam";
+        await this.enumerateDevices(); // Refresh device labels after permission
+        this.addActivityLog(` Camera ready: ${this.cameraLabel}`);
+      } catch (err) {
+        this.cameraEnabled = false;
+        this.addActivityLog(`️ Camera error: ${err.message || 'permission denied'}`);
+        alert("Camera access failed: " + (err.message || "Check permissions and reload."));
+      }
+    },
+    /**
+     * Stops all tracks of the current MediaStream.
+     */
+    stopTracks() {
+      if (this.stream) {
+        this.stream.getTracks().forEach(t => t.stop());
+        this.stream = null;
+      }
+      this.cameraEnabled = false;
+    },
+    /**
+     * Toggles camera power (on/off).
+     */
+    toggleCameraPower() {
+      if (this.cameraEnabled) {
+        this.stopTracks();
+        this.addActivityLog('Camera off');
+      } else {
+        this.startCamera();
+      }
+    },
+    /**
+     * Called when user selects a different camera from dropdown.
+     */
+    async selectCameraDevice() {
+      if (this.selectedDeviceId) await this.startCamera(this.selectedDeviceId, this.selectedResolution);
+    },
+    /**
+     * Called when resolution dropdown changes.
+     */
+    async changeResolution() {
+      await this.startCamera(this.selectedDeviceId, this.selectedResolution);
+    },
+    /**
+     * Called when microphone checkbox toggles.
+     * Restarts stream to add/remove audio track.
+     */
+    async toggleMicrophone() {
+      await this.startCamera(this.selectedDeviceId, this.selectedResolution);
+    },
+    /**
+     * Cycles to the next available camera device.
+     */
+    async switchCamera() {
+      if (this.videoDevices.length < 2) {
+        alert("Only one camera detected");
+        return;
+      }
+      const currentIdx = this.videoDevices.findIndex(d => d.deviceId === this.selectedDeviceId);
+      const nextIdx = (currentIdx + 1) % this.videoDevices.length;
+      this.selectedDeviceId = this.videoDevices[nextIdx].deviceId;
+      await this.startCamera(this.selectedDeviceId, this.selectedResolution);
+    },
+    /**
+     * Toggles mirror effect (CSS transform).
+     */
+    toggleMirror() {
+      this.mirrorEnabled = !this.mirrorEnabled;
+    },
+    // ========== PHOTO CAPTURE ==========
+    /**
+     * Captures a photo from the current video frame using Canvas API.
+     * Saves as JPEG blob and adds to gallery.
+     */
+    async takePhoto() {
+      if (!this.videoElem || !this.videoElem.videoWidth) {
+        alert("Camera not ready");
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = this.videoElem.videoWidth;
+      canvas.height = this.videoElem.videoHeight;
+      const ctx = canvas.getContext('2d');
+      // Apply mirror transformation if enabled
+      if (this.mirrorEnabled) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(this.videoElem, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.92));
+      const url = URL.createObjectURL(blob);
+      this.galleryItems.unshift({
+        type: 'photo',
+        blob: blob,
+        url: url
+      });
+      this.lastCaptureBlob = blob;
+      this.addActivityLog(` Photo captured`);
+      this.trimGallery();
+    },
+    // ========== VIDEO RECORDING ==========
+    /**
+     * Starts video recording using MediaRecorder API.
+     * Records both video and audio (if mic enabled).
+     */
+    startRecording() {
+      if (!this.stream || !this.mediaRecorderSupported) return;
+      this.recordedChunks = [];
+      const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+      this.mediaRecorder = new MediaRecorder(this.stream, {
+        mimeType: mime
+      });
+      this.mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size) this.recordedChunks.push(e.data);
+      };
+      this.mediaRecorder.onstop = async () => {
+        const blob = new Blob(this.recordedChunks, {
+          type: mime || 'video/webm'
+        });
+        const url = URL.createObjectURL(blob);
+        this.galleryItems.unshift({
+          type: 'video',
+          blob: blob,
+          url: url
+        });
+        this.lastCaptureBlob = blob;
+        this.addActivityLog(` Recording saved (${(blob.size/1024).toFixed(1)} KB)`);
+        this.isRecording = false;
+        this.trimGallery();
+      };
+      this.mediaRecorder.start(1000); // Collect data every second
+      this.isRecording = true;
+      this.addActivityLog(` Recording started`);
+    },
+    /**
+     * Stops the ongoing recording.
+     */
+    stopRecording() {
+      if (this.mediaRecorder && this.isRecording) this.mediaRecorder.stop();
+    },
+    // ========== DOWNLOAD & SHARE ==========
+    /**
+     * Downloads a gallery item (photo or video).
+     * @param {object} item - Gallery item with blob and type
+     */
+    downloadItem(item) {
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.download = `still_${item.type}_${Date.now()}.${item.type === 'photo' ? 'jpg' : 'webm'}`;
+      a.click();
+      this.addActivityLog(`⬇️ Downloaded ${item.type}`);
+    },
+    /**
+     * Shares a gallery item using Web Share API.
+     * @param {object} item - Gallery item with blob and type
+     */
+    async shareItem(item) {
+      if (!this.webShareSupported) {
+        alert("Web Share not supported");
+        return;
+      }
+      const file = new File([item.blob], `capture.${item.type === 'photo' ? 'jpg' : 'webm'}`, {
+        type: item.type === 'photo' ? 'image/jpeg' : 'video/webm'
+      });
+      if (navigator.canShare && navigator.canShare({
+          files: [file]
+        })) {
+        await navigator.share({
+          files: [file],
+          title: 'Still capture'
+        });
+        this.addActivityLog(` Shared ${item.type}`);
+      } else alert("Sharing not possible for this file");
+    },
+    /**
+     * Shares the most recent capture (lastCaptureBlob).
+     */
+    async shareLastCapture() {
+      if (this.lastCaptureBlob && this.webShareSupported) {
+        const file = new File([this.lastCaptureBlob], "snapshot.jpg", {
+          type: 'image/jpeg'
+        });
+        if (navigator.canShare && navigator.canShare({
+            files: [file]
+          })) {
+          await navigator.share({
+            files: [file],
+            title: 'Still Snapshot'
+          });
+          this.addActivityLog(` Shared last capture`);
+        } else alert("Sharing unavailable");
+      } else alert("No recent capture or share not supported");
+    },
+    /**
+     * Takes a photo from current preview and downloads it immediately.
+     */
+    downloadCurrentPreview() {
+      if (this.videoElem && this.videoElem.videoWidth) this.takePhoto();
+      else alert("No active preview");
+    },
+    // ========== PICTURE-IN-PICTURE ==========
+    /**
+     * Enters or exits Picture-in-Picture mode on the video element.
+     * Feature detection used to hide button if unsupported.
+     */
+    async enterPiP() {
+      if (!this.pipSupported) {
+        alert("Picture-in-Picture not supported");
+        return;
+      }
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await this.videoElem.requestPictureInPicture();
+        this.addActivityLog(`️ PiP toggled`);
+      } catch (e) {
+        console.warn(e);
+      }
+    },
+    // ========== FULLSCREEN ==========
+    /**
+     * Toggles fullscreen mode on the entire document.
+     */
+    toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(e => alert());
+      else document.exitFullscreen();
+    },
+    // ========== GALLERY MANAGEMENT ==========
+    /**
+     * Deletes a single gallery item and revokes its object URL.
+     * @param {number} idx - Index of item in galleryItems array
+     */
+    deleteItem(idx) {
+      const item = this.galleryItems[idx];
+      if (item.url) URL.revokeObjectURL(item.url);
+      this.galleryItems.splice(idx, 1);
+      this.addActivityLog(`️ Deleted from gallery`);
+    },
+    /**
+     * Clears the entire gallery and revokes all URLs.
+     */
+    clearGallery() {
+      this.galleryItems.forEach(i => URL.revokeObjectURL(i.url));
+      this.galleryItems = [];
+      this.lastCaptureBlob = null;
+      this.addActivityLog(` Gallery cleared`);
+    },
+    /**
+     * Keeps only the 20 most recent items to prevent memory bloat.
+     */
+    trimGallery() {
+      if (this.galleryItems.length > 20) this.galleryItems.pop();
+    }
+  };
+}
+</script>
+  </body>
+</html>
